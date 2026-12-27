@@ -14,6 +14,28 @@ from backend.app.services.analytics import completed_year
 from backend.app.services.duckdb import clear_cache, query
 
 
+class ApplicationLifespan(TestCase):
+    def test_local_retrieval_closes_only_on_shutdown(self):
+        with (
+            patch('backend.app.services.title_retrieval.close_full_title_index') as close_index,
+            patch('backend.app.services.local_query_interpreter.close_interpreter') as close_interpreter,
+        ):
+            with TestClient(app):
+                close_index.assert_not_called()
+                close_interpreter.assert_not_called()
+            close_index.assert_called_once_with()
+            close_interpreter.assert_called_once_with()
+
+    def test_interpreter_still_closes_if_title_index_cleanup_fails(self):
+        with (
+            patch('backend.app.services.title_retrieval.close_full_title_index') as close_index,
+            patch('backend.app.services.local_query_interpreter.close_interpreter') as close_interpreter,
+        ):
+            with self.assertRaisesRegex(RuntimeError, 'index close failed'), TestClient(app):
+                close_index.side_effect = RuntimeError('index close failed')
+            close_interpreter.assert_called_once_with()
+
+
 class IntelligenceAPI(TestCase):
     @classmethod
     def setUpClass(cls):
