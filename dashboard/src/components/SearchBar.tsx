@@ -1,24 +1,22 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { api, type Author, type SearchResults } from '../api'
-import { count, paperTitle } from '../lib/format'
+import type { Author, Venue } from '../api'
+import { suggestions, type Hit } from '../lib/suggestions'
 import { navigate } from '../lib/navigate'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import { Name } from './Page'
 import { TypeMark } from './Lists'
 
-type Hit = { key: string; group: string; label: string; detail: string; href?: string; author?: Author; type?: string | null }
+type Props = { label: string; large?: boolean; shortcut?: boolean } & (
+  | { onAuthor?: (author: Author) => void; onVenue?: never }
+  | { onAuthor?: never; onVenue: (venue: Venue) => void }
+)
 
-const hitsFrom = (data: SearchResults): Hit[] => [
-  ...data.authors.map(a => ({ key: `a${a.author_id}`, group: 'Researchers', label: a.name, detail: count(a.papers, 'paper'), href: `/authors/${a.author_id}`, author: a })),
-  ...data.venues.map(v => ({ key: `v${v.venue_id}`, group: 'Venues', label: v.name, detail: count(v.papers, 'paper'), href: `/venues/${v.venue_id}` })),
-  ...(data.papers ?? []).map(p => ({ key: `p${p.publication_id}`, group: 'Papers', label: paperTitle(p.title), detail: [p.venue_name, p.year].filter(Boolean).join(', '), href: `/papers/${p.publication_id}`, type: p.type ?? '' })),
-]
-
-/** Search with suggestions. With onAuthor it only finds researchers and returns the chosen one. */
-export function SearchBar({ onAuthor, label, large = false, shortcut = false }: { onAuthor?: (author: Author) => void; label: string; large?: boolean; shortcut?: boolean }) {
+/** Global search links to records. A filter returns the chosen researcher or venue. */
+export function SearchBar({ onAuthor, onVenue, label, large = false, shortcut = false }: Props) {
+  const mode = onAuthor ? 'author' : onVenue ? 'venue' : 'all'
   const [text, setText] = useState('')
   const [open, setOpen] = useState(false)
-  const [active, setActive] = useState(-1)
+  const [activeKey, setActiveKey] = useState<string>()
   const [state, setState] = useState<{ query: string; hits?: Hit[]; error?: boolean }>({ query: '' })
   const query = useDebouncedValue(text.trim())
   const input = useRef<HTMLInputElement>(null)
@@ -27,24 +25,22 @@ export function SearchBar({ onAuthor, label, large = false, shortcut = false }: 
   useEffect(() => {
     if (query.length < 2) return
     const controller = new AbortController()
-    const request: Promise<SearchResults> = onAuthor
-      ? api.authorSuggestions(query, 8, controller.signal).then(authors => ({ authors, venues: [], papers_available: false }))
-      : api.search(query, controller.signal)
-    request
-      .then(data => { if (!controller.signal.aborted) { setState({ query, hits: hitsFrom(data) }); setActive(-1) } })
+    suggestions(query, mode, controller.signal)
+      .then(hits => { if (!controller.signal.aborted) setState({ query, hits }) })
       .catch(() => { if (!controller.signal.aborted) setState({ query, error: true }) })
     return () => controller.abort()
-    // The caller passes a new onAuthor on every render, but whether it is set never changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query])
+  }, [query, mode])
 
   const ready = state.query === text.trim()
   const hits = ready ? state.hits ?? [] : []
+  // Keep the keyboard selection when a repeated query refreshes the same results.
+  const active = hits.findIndex(hit => hit.key === activeKey)
   const shown = open && text.trim().length >= 2
 
   const choose = (hit: Hit) => {
     setOpen(false)
     if (onAuthor && hit.author) { setText(''); onAuthor(hit.author) }
+    if (onVenue && hit.venue) { setText(''); onVenue(hit.venue) }
   }
   const link = (i: number) => document.getElementById(`${id}-${i}`)
 
@@ -58,27 +54,27 @@ export function SearchBar({ onAuthor, label, large = false, shortcut = false }: 
         aria-expanded={shown}
         aria-controls={`${id}-list`}
         aria-autocomplete="list"
-        aria-activedescendant={active >= 0 ? `${id}-${active}` : undefined}
+        aria-activedescendant={shown && active >= 0 ? `${id}-${active}` : undefined}
         autoComplete="off"
         spellCheck={false}
         maxLength={120}
         placeholder={label}
         value={text}
         onFocus={() => setOpen(true)}
-        onChange={e => { setText(e.target.value); setOpen(true); setActive(-1) }}
+        onChange={e => { setText(e.target.value); setOpen(true); setActiveKey(undefined) }}
         onKeyDown={e => {
           if (e.key === 'Escape') setOpen(false)
           if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && hits.length) {
             e.preventDefault()
             setOpen(true)
             const next = active < 0 && e.key === 'ArrowUp' ? hits.length - 1 : (active + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % hits.length
-            setActive(next)
+            setActiveKey(hits[next].key)
             link(next)?.scrollIntoView({ block: 'nearest' })
           }
           if (e.key === 'Enter' && shown) {
             e.preventDefault()
-            if (active >= 0 || (hits.length && (hits.length === 1 || onAuthor))) link(Math.max(active, 0))?.click()
-            else if (!onAuthor) navigate(`/papers?q=${encodeURIComponent(text.trim())}`)
+            if (active >= 0 || (hits.length && (hits.length === 1 || mode !== 'all'))) link(Math.max(active, 0))?.click()
+            else if (mode === 'all') navigate(`/papers?q=${encodeURIComponent(text.trim())}`)
           }
         }}
       />
@@ -94,7 +90,7 @@ export function SearchBar({ onAuthor, label, large = false, shortcut = false }: 
             return (
               <div key={hit.key} role="presentation">
                 {hits[i - 1]?.group !== hit.group && <p className="search-group">{hit.group}</p>}
-                {onAuthor ? <button type="button" {...props}>{body}</button> : <a href={hit.href} {...props}>{body}</a>}
+                {mode === 'all' ? <a href={hit.href} {...props}>{body}</a> : <button type="button" {...props}>{body}</button>}
               </div>
             )
           })}

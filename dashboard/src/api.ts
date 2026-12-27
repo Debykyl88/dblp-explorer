@@ -551,7 +551,7 @@ export const api = {
   teamDistribution: (signal?: AbortSignal) => get<TeamDistribution[]>('/api/trends/team-distribution', signal),
   networkStats: (signal?: AbortSignal) => get<NetworkStats>('/api/network/stats', signal),
   insights: (signal?: AbortSignal) => get<Insights>('/api/insights', signal),
-  venueSearch: (q: string, signal?: AbortSignal) => get<Venue[]>(`/api/venues/search?q=${encodeURIComponent(q)}&limit=50`, signal),
+  venueSearch: (q: string, signal?: AbortSignal, limit = 50) => get<Venue[]>(`/api/venues/search?q=${encodeURIComponent(q)}&limit=${limit}`, signal),
   venueGrowth: (params: { sort: SortKey; order: Order; offset?: number; limit: number; minimum_historical: number }, signal?: AbortSignal) =>
     get<GrowthPage>(`/api/venues/growth?sort=${params.sort}&order=${params.order}&offset=${params.offset ?? 0}&limit=${params.limit}&minimum_historical=${params.minimum_historical}`, signal),
   venueTrends: (venues: string[], signal?: AbortSignal) => {

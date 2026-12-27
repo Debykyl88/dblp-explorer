@@ -53,7 +53,7 @@ export default function Papers() {
 
   return (
     <>
-      <PageHeader title="Papers" note={`Search ${corpus ? `${compact(corpus.total_publications)} ` : ''}titles, or narrow them by researcher, topic and year`}>
+      <PageHeader title="Papers" note={`Search ${corpus ? `${compact(corpus.total_publications)} ` : ''}titles, or narrow them by researcher, venue, topic and year`}>
         <CopyLinkButton />
         <PrintButton />
       </PageHeader>
@@ -67,12 +67,12 @@ export default function Papers() {
             ? <button type="button" className="chosen" onClick={() => change({ author: '', author_id: '' })}><b>{filters.author || `Researcher ${filters.author_id}`}</b><span>Remove</span></button>
             : <SearchBar label="Any researcher" onAuthor={(a: Author) => change({ author: a.name, author_id: String(a.author_id) })} />}
         </div>
-        {filters.venue_id && (
-          <div className="field">
-            <span>Venue</span>
-            <button type="button" className="chosen" onClick={() => change({ venue: '', venue_id: '' })}><b>{filters.venue || `Venue ${filters.venue_id}`}</b><span>Remove</span></button>
-          </div>
-        )}
+        <div className="field">
+          <span>Venue</span>
+          {filters.venue_id
+            ? <button type="button" className="chosen" onClick={() => change({ venue: '', venue_id: '' })}><b>{filters.venue || `Venue ${filters.venue_id}`}</b><span>Remove</span></button>
+            : <SearchBar label="Any venue" onVenue={v => change({ venue: v.name, venue_id: String(v.venue_id) })} />}
+        </div>
         <label className="field"><span>Topic</span>
           <select value={filters.topic_id} onChange={e => change({ topic_id: e.target.value })}>
             <option value="">Any topic</option>
