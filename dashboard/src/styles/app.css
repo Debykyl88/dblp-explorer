@@ -145,6 +145,7 @@ main { display: flex; flex-direction: column; width: 100%; max-width: 1200px; mi
 .palette-input { display: flex; align-items: center; gap: 16px; padding: 0 18px 0 0; border-bottom: 1px solid var(--line); }
 .palette-input input { flex: 1; height: 56px; padding: 0 18px; border: 0; border-radius: 0; background: none; font-size: 16px; outline: none; }
 .palette .search-results { overflow-y: auto; padding: 6px; }
+.palette .search-results a { overflow-wrap: anywhere; }
 
 /* ---------- Records ---------- */
 .type-mark { display: inline-block; width: 12px; height: 12px; border-radius: 2px; background: var(--book); }

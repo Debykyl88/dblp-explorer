@@ -8,6 +8,18 @@ import { Name } from './Page'
 
 type Hit = { href: string; title: string; group: string; type?: string | null }
 
+export function paletteHits(typed: string, pages: NavLink[], records: Hit[]): Hit[] {
+  const hits: Hit[] = [
+    ...pages.filter(p => p.label.toLowerCase().includes(typed.toLowerCase())).map(p => ({ href: p.path, title: p.label, group: 'Pages' })),
+    ...records,
+  ]
+  // Enter follows the first link, so keep the full search after any suggestions.
+  if (typed.length >= 2) {
+    hits.push({ href: `/papers?q=${encodeURIComponent(typed)}`, title: `Search all papers for “${typed}”`, group: 'Search' })
+  }
+  return hits
+}
+
 export function CommandPalette({ pages, onClose }: { pages: NavLink[]; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [text, setText] = useState('')
@@ -39,14 +51,11 @@ export function CommandPalette({ pages, onClose }: { pages: NavLink[]; onClose: 
 
   const typed = text.trim()
   const ready = found.query === typed
-  const hits: Hit[] = [
-    ...pages.filter(p => p.label.toLowerCase().includes(typed.toLowerCase())).map(p => ({ href: p.path, title: p.label, group: 'Pages' })),
-    ...(ready ? found.hits : []),
-  ]
+  const hits = paletteHits(typed, pages, ready ? found.hits : [])
   const status = typed.length < 2 ? 'Type two letters or more to search the records.'
     : !ready ? 'Searching'
     : found.error ? 'Search did not work. Check that the backend is running.'
-    : hits.length ? '' : 'Nothing found. Try fewer words or another spelling.'
+    : hits.length === 1 ? 'No matching suggestions.' : ''
 
   return (
     <dialog ref={dialog} className="palette" aria-label="Search everything" onClose={onClose} onClick={e => { if (e.target === e.currentTarget) onClose() }} onKeyDown={e => {
