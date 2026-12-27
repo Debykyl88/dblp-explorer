@@ -1,4 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
+import { pageSizes } from '../lib/pagination'
+import { Empty } from './Page'
 
 export type Column<T> = {
   key: string
@@ -12,6 +14,15 @@ export type Column<T> = {
 }
 type Sort = { key: string; order: 'asc' | 'desc' }
 
+export function PastLastPage({ onFirstPage }: { onFirstPage: () => void }) {
+  return (
+    <Empty>
+      <p>This page is past the end of the results.</p>
+      <button type="button" onClick={onFirstPage}>Go to the first page</button>
+    </Empty>
+  )
+}
+
 export function Pagination({ label, total, offset, limit, onChange }: { label: string; total: number; offset: number; limit: number; onChange: (offset: number, limit: number) => void }) {
   const pages = Math.max(1, Math.ceil(total / limit))
   const page = Math.floor(offset / limit) + 1
@@ -24,7 +35,7 @@ export function Pagination({ label, total, offset, limit, onChange }: { label: s
     <nav className="pagination" aria-label={`Pages of ${label}`}>
       <span aria-live="polite">{total ? offset + 1 : 0} to {Math.min(offset + limit, total)} of {total.toLocaleString('en-US')}</span>
       <label>Per page
-        <select value={limit} onChange={e => onChange(0, Number(e.target.value))}>{[10, 20, 50, 100].map(n => <option key={n}>{n}</option>)}</select>
+        <select value={limit} onChange={e => onChange(0, Number(e.target.value))}>{pageSizes.map(n => <option key={n}>{n}</option>)}</select>
       </label>
       <button type="button" disabled={offset === 0} onClick={() => onChange(Math.max(0, offset - limit), limit)}>Previous</button>
       <label>Page

@@ -1,10 +1,11 @@
 import { api, type ResearcherCatalogItem } from '../api'
 import { CopyLinkButton, PrintButton } from '../components/Actions'
-import { DataTable, Pagination } from '../components/DataTable'
+import { DataTable, Pagination, PastLastPage } from '../components/DataTable'
 import { Loading, Name, PageHeader } from '../components/Page'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import { useResource } from '../hooks/useResource'
 import { count, full } from '../lib/format'
+import { readPagination } from '../lib/pagination'
 import { useUrlState } from '../lib/urlState'
 
 const DEFAULTS = { q: '', career_stage: 'All', min_publications: '1', sort_by: 'papers', order: 'desc', limit: '20', offset: '0' }
@@ -16,7 +17,7 @@ export default function Researchers() {
   const [filters, setFilters] = useUrlState(DEFAULTS)
   const change = (next: Partial<typeof DEFAULTS>) => setFilters({ offset: '0', ...next })
   const q = useDebouncedValue(filters.q.trim())
-  const limit = Number(filters.limit) || 20, offset = Number(filters.offset) || 0
+  const { limit, offset } = readPagination(filters, 10_000_000)
   const params = {
     q: q || undefined,
     career_stage: filters.career_stage in SPANS ? filters.career_stage : 'All',
@@ -53,7 +54,9 @@ export default function Researchers() {
         <p aria-live="polite">{state.data ? count(state.data.total, 'researcher') : state.error ? '' : 'Searching'}</p>
         {filtered && <button type="button" className="plain" onClick={() => change({ q: '', career_stage: 'All', min_publications: '1' })}>Clear filters</button>}
       </div>
-      {!state.data ? <Loading {...state} lines={10} /> : <>
+      {!state.data ? <Loading {...state} lines={10} />
+        : state.data.total > 0 && offset >= state.data.total ? <PastLastPage onFirstPage={() => change({})} />
+        : <>
         <DataTable<ResearcherCatalogItem>
           rows={state.data.items}
           rowKey={r => r.author_id}

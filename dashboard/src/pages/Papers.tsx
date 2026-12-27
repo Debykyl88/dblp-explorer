@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, type Author, type Topic } from '../api'
 import { CopyLinkButton, PrintButton } from '../components/Actions'
-import { Pagination } from '../components/DataTable'
+import { Pagination, PastLastPage } from '../components/DataTable'
 import { RecordList } from '../components/Lists'
 import { Empty, Loading, PageHeader } from '../components/Page'
 import { SearchBar } from '../components/SearchBar'
@@ -9,6 +9,7 @@ import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import { useResource } from '../hooks/useResource'
 import { useCorpus } from '../lib/corpus'
 import { compact, count } from '../lib/format'
+import { readPagination } from '../lib/pagination'
 import { useUrlState } from '../lib/urlState'
 
 const DEFAULTS = { q: '', author: '', author_id: '', venue: '', venue_id: '', topic_id: '', start_year: '', end_year: '', sort_by: 'year', sort_order: 'desc', limit: '20', offset: '0', era: 'all' }
@@ -34,7 +35,7 @@ export default function Papers() {
   const typed = useDebouncedValue(`${filters.q.trim()}|${filters.start_year}|${filters.end_year}`)
   const [startYear, endYear] = typed.split('|').slice(-2)
   const q = typed.split('|').slice(0, -2).join('|')
-  const limit = Number(filters.limit) || 20, offset = Number(filters.offset) || 0
+  const { limit, offset } = readPagination(filters)
   const order = filters.sort_order === 'asc' ? 'asc' : 'desc'
   const sort = `${filters.sort_by === 'title' ? 'title' : 'year'}-${order}`
   const params = {
@@ -92,6 +93,7 @@ export default function Papers() {
         {filtered && <button type="button" className="plain" onClick={() => change({ q: '', author: '', author_id: '', venue: '', venue_id: '', topic_id: '', start_year: '', end_year: '' })}>Clear filters</button>}
       </div>
       {!state.data ? <Loading {...state} lines={10} />
+        : state.data.total > 0 && offset >= state.data.total ? <PastLastPage onFirstPage={() => change({})} />
         : !state.data.items.length ? <Empty><p>{reversed ? 'The first year is after the last year.' : 'No paper matches all of these filters. Titles must contain the words exactly as typed.'}</p></Empty>
         : <>
           <RecordList papers={state.data.items} highlight={params.author_id} />
