@@ -661,7 +661,7 @@ def _execute_query_uncached(req: AssistantQueryRequest):
 
         collaborator_match = re.search(
             r'^\s*(?:who\s+(?:has\s+)?(?:coauthored|collaborated|worked)\s+with\s+|'
-            r'who\s+are\s+(?:the\s+)?(?:coauthors|collaborators)\s+of\s+|'
+            r'(?:(?:who\s+are|show(?:\s+me)?|list)\s+(?:the\s+)?)?'
             r'(?:coauthors|collaborators)\s+of\s+)(.+?)[?!.]*\s*$', q, re.I)
         if not collaborator_match:
             collaborator_match = re.search(r'^\s*who\s+did\s+(.+?)\s+write\s+with[?!.]*\s*$', q, re.I)

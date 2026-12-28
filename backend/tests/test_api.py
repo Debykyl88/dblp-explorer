@@ -615,6 +615,13 @@ class IntelligenceAPI(TestCase):
                          'Who has worked with New Researcher?',
                          'Who did New Researcher write with?',
                          'Who has coauthored with New Researcher?',
+                         'Who are the coauthors of New Researcher?',
+                         'Show the coauthors of New Researcher',
+                         'Show collaborators of New Researcher',
+                         'Show me coauthors of New Researcher',
+                         'Show me the collaborators of New Researcher',
+                         'List the coauthors of New Researcher',
+                         'List collaborators of New Researcher',
                          'Collaborators of New Researcher'):
             with self.subTest(question=question):
                 answer = self.ask(question)
