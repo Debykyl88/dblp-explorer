@@ -878,6 +878,10 @@ def _execute_query_uncached(req: AssistantQueryRequest):
             pair_match = re.fullmatch(
                 r'\s*(?:(?:papers|publications)\s+shared\s+by|shared\s+(?:papers|publications)\s+of)\s+'
                 r'(.+?)\s+(?:and|&)\s+(.+?)' + _YEAR_PHRASE + r'[?!.]*\s*', q, re.I)
+        if not pair_match:
+            pair_match = re.fullmatch(
+                r'\s*how\s+many\s+(?:papers|publications)\s+(?:does|did)\s+'
+                r'(.+?)\s+(?:have|write)\s+with\s+(.+?)' + _YEAR_PHRASE + r'[?!.]*\s*', q, re.I)
         if pair_match:
             names = [part.strip().strip('“”\"\'') for part in pair_match.groups()]
             resolved = []

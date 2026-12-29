@@ -1274,6 +1274,27 @@ class IntelligenceAPI(TestCase):
                 for field in ('status', 'answer', 'sources', 'calculations'):
                     self.assertEqual(answer[field], missing[field], question)
 
+    def test_assistant_counts_papers_with_another_author(self):
+        with duckdb.connect(str(self.use_fixture_copy())) as db:
+            db.execute("UPDATE authors SET name='Example Author 0001' WHERE author_id=1")
+
+        for suffix in ('?', f' in {self.end}?', ' between 2000 and 2005?'):
+            expected = self.ask('How many papers did New Researcher and Example Author 0001 write together' + suffix)
+            for question in ('How many papers does New Researcher have with Example Author 0001',
+                             'How many publications did New Researcher write with Example Author 0001'):
+                with self.subTest(question=question, suffix=suffix):
+                    answer = self.ask(question + suffix)
+                    self.assertEqual(answer['status'], 'answered', answer)
+                    for field in ('answer', 'sources', 'calculations'):
+                        self.assertEqual(answer[field], expected[field])
+
+        for question in ('How many papers does New Researcher have with Nobody Known in 2005?',
+                         'How many papers did Nobody Known write with New Researcher?'):
+            with self.subTest(question=question):
+                answer = self.ask(question)
+                self.assertEqual(answer['status'], 'not_found')
+                self.assertIn('“Nobody Known”', answer['answer'])
+
     def test_assistant_uses_the_singular_for_one_publication(self):
         self.addCleanup(_answer_cache.clear)
         with duckdb.connect(str(self.use_fixture_copy())) as db:
